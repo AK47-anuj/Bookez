@@ -1,0 +1,6 @@
+{
+  "name": "Barberz",
+  "description": "City-wide mobile salon appointment discovery and booking platform with real-time waiting condition visibility.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
