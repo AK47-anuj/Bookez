@@ -28,13 +28,10 @@ const WAIT_STATUS_TYPES = {
 
 const SERVICE_CATEGORIES = ['haircut', 'beard', 'combo', 'shave', 'specialty'];
 
-const TRIAL_BOOKINGS_MAX = 2;
-
 module.exports = {
   ROLES,
   BOOKING_STATUSES,
   WAITING_STATUSES,
   WAIT_STATUS_TYPES,
   SERVICE_CATEGORIES,
-  TRIAL_BOOKINGS_MAX,
 };

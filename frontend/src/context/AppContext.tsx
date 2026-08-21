@@ -66,13 +66,12 @@ interface AppContextType {
 
   userProfile: UserProfile;
   updateUserProfile: (profile: Partial<UserProfile>) => void;
-  unlockLifetimePass: () => void;
   signIn: (
     email: string,
     password?: string,
     role?: 'customer' | 'owner' | 'patron' | 'partner',
     salonId?: string
-  ) => boolean;
+  ) => Promise<boolean>;
   signUp: (userData: {
     name: string;
     email: string;
@@ -81,8 +80,9 @@ interface AppContextType {
     password?: string;
     role?: 'customer' | 'owner' | 'patron' | 'partner';
     ownedSalonId?: string;
-  }) => boolean;
+  }) => Promise<boolean>;
   signOut: () => void;
+  completeGoogleSignIn: (user: UserProfile) => void;
   quickDemoLogin: (type: 'customer' | 'owner' | 'patron' | 'partner') => void;
 
   // Modals & UI helpers
@@ -167,14 +167,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             email: 'aarav.sharma@mumbai.in',
             phone: '+91 98201 54321',
             city: 'Mumbai (Bandra West), India',
-            trialBookingsUsed: 1,
-            trialBookingsMax: 2,
-            hasPurchasedPass: false,
             notificationsEnabled: true,
             smsReminders: true,
             avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-            isLoggedIn: true,
-            role: 'customer',
+            isLoggedIn: false,
           };
     } catch {
       return {
@@ -182,14 +178,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         email: 'aarav.sharma@mumbai.in',
         phone: '+91 98201 54321',
         city: 'Mumbai (Bandra West), India',
-        trialBookingsUsed: 1,
-        trialBookingsMax: 2,
-        hasPurchasedPass: false,
         notificationsEnabled: true,
         smsReminders: true,
         avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-        isLoggedIn: true,
-        role: 'customer',
+        isLoggedIn: false,
       };
     }
   });
@@ -212,6 +204,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activeCalendarBooking, setActiveCalendarBooking] = useState<Booking | null>(null);
   const [activeManageBooking, setActiveManageBooking] = useState<Booking | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+    fetch(`${apiBase}/auth/me`, { credentials: 'include' })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        const result = await response.json();
+        return result.data?.user as UserProfile | undefined;
+      })
+      .then((user) => {
+        if (user) setUserProfile({ ...user, isLoggedIn: true });
+      })
+      .catch(() => undefined);
+  }, []);
 
   // Persistence effects
   useEffect(() => {
@@ -297,6 +303,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const navigateTo = (screen: ActiveScreen) => {
+    const customerOnly = ['bookings', 'waitlist', 'profile', 'select-time', 'booking-confirmed'];
+    if (customerOnly.includes(screen.name) && !userProfile.isLoggedIn) {
+      setScreenHistory((prev) => [...prev, currentScreen]);
+      setCurrentScreen({ name: 'auth', initialRole: 'customer', returnTo: screen });
+      return;
+    }
+    if (screen.name === 'owner-dashboard') {
+      if (!userProfile.isLoggedIn) {
+        setScreenHistory((prev) => [...prev, currentScreen]);
+        setCurrentScreen({ name: 'auth', initialRole: 'owner', returnTo: screen });
+        return;
+      }
+      if (userProfile.role !== 'owner' && userProfile.role !== 'partner') {
+        showToast('This area is only available to salon owners.');
+        setCurrentScreen({ name: 'explore' });
+        return;
+      }
+    }
     setScreenHistory((prev) => [...prev, currentScreen]);
     setCurrentScreen(screen);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -510,14 +534,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setBookings((prev) => [newBooking, ...prev]);
 
-    // Update user trial count if applicable
-    setUserProfile((prev) => {
-      const nextUsed = prev.trialBookingsUsed + 1;
-      return {
-        ...prev,
-        trialBookingsUsed: nextUsed,
-      };
-    });
 
     return newBooking;
   };
@@ -671,67 +687,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Profile updated');
   };
 
-  const unlockLifetimePass = () => {
-    setUserProfile((prev) => ({
-      ...prev,
-      hasPurchasedPass: true,
-    }));
-    showToast('🎉 Lifetime Access Pass unlocked!');
-  };
 
-  const signIn = (
+  const signIn = async (
     email: string,
-    _password?: string,
-    role: 'customer' | 'owner' | 'patron' | 'partner' = 'customer',
-    salonId?: string
-  ): boolean => {
-    if (!email || !email.includes('@')) {
-      showToast('Please provide a valid email address');
+    password?: string,
+    _role: 'customer' | 'owner' | 'patron' | 'partner' = 'customer'
+  ): Promise<boolean> => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1'}/auth/login`, {
+        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Login failed');
+      completeGoogleSignIn(result.data.user);
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Login failed');
       return false;
     }
-
-    const isOwner = role === 'owner' || role === 'partner';
-    const targetSalonId = salonId || (isOwner ? 'bombay-grooming-club' : undefined);
-
-    if (isOwner) {
-      const salon = getSalonById(targetSalonId || 'bombay-grooming-club') || salons[0];
-      setUserProfile({
-        name: salon.ownerName || 'Farhan S. (Salon Owner)',
-        email: email,
-        phone: salon.phone || '+91 98201 44590',
-        city: `${salon.city}, India`,
-        trialBookingsUsed: 0,
-        trialBookingsMax: 2,
-        hasPurchasedPass: true,
-        notificationsEnabled: true,
-        smsReminders: true,
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-        isLoggedIn: true,
-        role: 'owner',
-        ownedSalonId: salon.id,
-      });
-      showToast(`Welcome to ${salon.name} Owner Dashboard!`);
-      navigateTo({ name: 'owner-dashboard', salonId: salon.id });
-    } else {
-      const derivedName = email
-        .split('@')[0]
-        .replace(/[._-]/g, ' ')
-        .replace(/\b\w/g, (l) => l.toUpperCase());
-      setUserProfile((prev) => ({
-        ...prev,
-        name: prev.email === email ? prev.name : derivedName || 'Patron Member',
-        email,
-        isLoggedIn: true,
-        role: 'customer',
-        ownedSalonId: undefined,
-      }));
-      showToast(`Welcome back, ${userProfile.name.split(' ')[0] || 'Customer'}`);
-      navigateTo({ name: 'explore' });
-    }
-    return true;
   };
 
-  const signUp = (userData: {
+  const signUp = async (userData: {
     name: string;
     email: string;
     phone: string;
@@ -739,45 +716,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     password?: string;
     role?: 'customer' | 'owner' | 'patron' | 'partner';
     ownedSalonId?: string;
-  }): boolean => {
-    if (!userData.name || !userData.email) {
-      showToast('Please enter your name and email');
+  }): Promise<boolean> => {
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1'}/auth/register`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...userData, password: userData.password, acceptedTerms: true, role: userData.role === 'owner' ? 'owner' : 'customer' }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || 'Registration failed');
+      showToast('Account created. Check your email to verify it before logging in.');
+      return true;
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Registration failed');
       return false;
     }
-
-    const isOwner = userData.role === 'owner' || userData.role === 'partner';
-    const newProfile: UserProfile = {
-      name: userData.name.trim(),
-      email: userData.email.trim(),
-      phone: userData.phone.trim() || '+91 98000 00000',
-      city: userData.city.trim() || 'Mumbai, India',
-      trialBookingsUsed: 0,
-      trialBookingsMax: 2,
-      hasPurchasedPass: isOwner,
-      notificationsEnabled: true,
-      smsReminders: true,
-      avatar: isOwner
-        ? 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-        : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-      isLoggedIn: true,
-      role: isOwner ? 'owner' : 'customer',
-      ownedSalonId: userData.ownedSalonId,
-    };
-
-    setUserProfile(newProfile);
-    showToast(`Account registered successfully! Welcome, ${userData.name.split(' ')[0]}`);
-
-    if (isOwner && userData.ownedSalonId) {
-      navigateTo({ name: 'owner-dashboard', salonId: userData.ownedSalonId });
-    } else if (isOwner) {
-      navigateTo({ name: 'owner-dashboard' });
-    } else {
-      navigateTo({ name: 'explore' });
-    }
-    return true;
   };
 
   const signOut = () => {
+    fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1'}/auth/logout`, {
+      method: 'POST', credentials: 'include',
+    }).catch(() => undefined);
     setUserProfile((prev) => ({
       ...prev,
       isLoggedIn: false,
@@ -786,45 +744,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     navigateTo({ name: 'explore' });
   };
 
-  const quickDemoLogin = (type: 'customer' | 'owner' | 'patron' | 'partner') => {
-    if (type === 'customer' || type === 'patron') {
-      setUserProfile({
-        name: 'Aarav Sharma',
-        email: 'aarav.sharma@mumbai.in',
-        phone: '+91 98201 54321',
-        city: 'Mumbai (Bandra West), India',
-        trialBookingsUsed: 1,
-        trialBookingsMax: 2,
-        hasPurchasedPass: false,
-        notificationsEnabled: true,
-        smsReminders: true,
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
-        isLoggedIn: true,
-        role: 'customer',
-        ownedSalonId: undefined,
-      });
-      showToast('Logged in as Aarav Sharma (Customer)');
-      navigateTo({ name: 'explore' });
+  const completeGoogleSignIn = (user: UserProfile) => {
+    const profile = { ...user, isLoggedIn: true };
+    setUserProfile(profile);
+    if (profile.role === 'owner') {
+      navigateTo({ name: 'owner-dashboard', salonId: profile.ownedSalonId });
     } else {
-      setUserProfile({
-        name: 'Farhan S.',
-        email: 'farhan@bombaygrooming.in',
-        phone: '+91 98201 44590',
-        city: 'Mumbai (Bandra West), India',
-        trialBookingsUsed: 0,
-        trialBookingsMax: 2,
-        hasPurchasedPass: true,
-        notificationsEnabled: true,
-        smsReminders: true,
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-        isLoggedIn: true,
-        role: 'owner',
-        ownedSalonId: 'bombay-grooming-club',
-      });
-      showToast('Logged in as Farhan S. (Salon Owner - The Bombay Grooming Club)');
-      navigateTo({ name: 'owner-dashboard', salonId: 'bombay-grooming-club' });
+      navigateTo({ name: 'explore' });
     }
   };
+
+  const quickDemoLogin = () => showToast('Demo login is disabled. Please register or sign in with a real account.');
 
   return (
     <AppContext.Provider
@@ -867,10 +797,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         removeWaitingCustomer,
         userProfile,
         updateUserProfile,
-        unlockLifetimePass,
         signIn,
         signUp,
         signOut,
+        completeGoogleSignIn,
         quickDemoLogin,
         isFilterModalOpen,
         setIsFilterModalOpen,

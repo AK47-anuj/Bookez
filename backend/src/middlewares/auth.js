@@ -7,21 +7,27 @@ const env = require('../config/env');
  * JWT authentication middleware.
  * Extracts token from Authorization header, verifies, and attaches user to req.
  */
-const auth = async (req, _res, next) => {
+const authenticate = (options = {}) => async (req, _res, next) => {
   try {
     let token;
 
     if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
       token = req.headers.authorization.split(' ')[1];
     }
+    token = token || req.cookies?.[env.COOKIE_NAME];
 
     if (!token) {
       throw ApiError.unauthorized('Authentication required. Please provide a valid token.');
     }
 
     const decoded = jwt.verify(token, env.JWT_SECRET);
+    if (decoded.onboarding && !options.allowOnboarding) {
+      throw ApiError.forbidden('Please complete account setup first');
+    }
 
-    const user = await User.findById(decoded.id);
+    const user = options.allowOnboarding
+      ? await User.findById(decoded.id).select('+googleId')
+      : await User.findById(decoded.id);
     if (!user) {
       throw ApiError.unauthorized('User no longer exists');
     }
@@ -35,5 +41,8 @@ const auth = async (req, _res, next) => {
     next(ApiError.unauthorized('Invalid or expired token'));
   }
 };
+
+const auth = authenticate();
+auth.allowOnboarding = authenticate({ allowOnboarding: true });
 
 module.exports = auth;

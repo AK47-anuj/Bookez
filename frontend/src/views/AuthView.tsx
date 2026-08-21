@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ActiveScreen, Service } from '../types';
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
 
 interface AuthViewProps {
   initialRole?: 'customer' | 'owner';
@@ -19,6 +20,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
     addNewSalon,
     salons,
     quickDemoLogin,
+    completeGoogleSignIn,
     navigateTo,
     goBack,
     showToast,
@@ -119,28 +121,28 @@ export const AuthView: React.FC<AuthViewProps> = ({
     setSalonServices((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleCustomerSignIn = (e: React.FormEvent) => {
+  const handleCustomerSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
       showToast('Please enter your email address');
       return;
     }
-    const success = signIn(email, password, 'customer');
+    const success = await signIn(email, password, 'customer');
     if (success) {
       if (returnTo) navigateTo(returnTo);
     }
   };
 
-  const handleOwnerSignIn = (e: React.FormEvent) => {
+  const handleOwnerSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
       showToast('Please enter your salon owner email');
       return;
     }
-    signIn(email, password, 'owner', selectedOwnerSalonId);
+    await signIn(email, password, 'owner', selectedOwnerSalonId);
   };
 
-  const handleCustomerSignUp = (e: React.FormEvent) => {
+  const handleCustomerSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       showToast('Please enter your full name');
@@ -163,7 +165,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
       return;
     }
 
-    const success = signUp({
+    const success = await signUp({
       name,
       email,
       phone: phone || '+91 98201 00000',
@@ -177,7 +179,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
     }
   };
 
-  const handleCompleteSalonRegistration = (e: React.FormEvent) => {
+  const handleCompleteSalonRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) {
       showToast('Please complete your owner details in Step 1');
@@ -243,7 +245,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
     });
 
     // Register user profile as Owner
-    signUp({
+    await signUp({
       name: name.trim(),
       email: email.trim(),
       phone: phone.trim() || salonPhone.trim() || '+91 98000 00000',
@@ -359,6 +361,16 @@ export const AuthView: React.FC<AuthViewProps> = ({
               </p>
             </button>
           </div>
+        </section>
+
+        <section className="bg-white border border-[#E5E3DF] p-5 space-y-3 text-center">
+          <h2 className="font-serif italic font-bold text-lg">Secure sign-in with Google</h2>
+          <p className="text-xs text-[#7A7874]">Use your Google account. We never see or store your Google password.</p>
+          <GoogleSignInButton
+            role={selectedRole}
+            onAuthenticated={(user) => completeGoogleSignIn(user)}
+            onError={showToast}
+          />
         </section>
 
         {/* ========================================================= */}

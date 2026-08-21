@@ -12,6 +12,14 @@ const env = {
 
   JWT_SECRET: process.env.JWT_SECRET,
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
+  COOKIE_NAME: process.env.COOKIE_NAME || 'barberz_session',
+  APP_URL: process.env.APP_URL || 'http://localhost:3000',
+  SMTP_HOST: process.env.SMTP_HOST,
+  SMTP_PORT: parseInt(process.env.SMTP_PORT, 10) || 587,
+  SMTP_USER: process.env.SMTP_USER,
+  SMTP_PASS: process.env.SMTP_PASS,
+  SMTP_FROM: process.env.SMTP_FROM,
 
   CORS_ORIGIN: process.env.CORS_ORIGIN || 'http://localhost:3000',
 

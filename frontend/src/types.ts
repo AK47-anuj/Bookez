@@ -123,9 +123,6 @@ export type UserProfile = {
   email: string;
   phone: string;
   city: string;
-  trialBookingsUsed: number;
-  trialBookingsMax: number;
-  hasPurchasedPass: boolean;
   notificationsEnabled: boolean;
   smsReminders: boolean;
   avatar: string;

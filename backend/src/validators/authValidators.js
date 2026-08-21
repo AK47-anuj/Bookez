@@ -16,14 +16,16 @@ const registerValidation = [
   body('password')
     .notEmpty()
     .withMessage('Password is required')
-    .isLength({ min: 6 })
-    .withMessage('Password must be at least 6 characters'),
-  body('phone').optional().trim(),
+    .isLength({ min: 8 })
+    .withMessage('Password must be at least 8 characters')
+    .matches(/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
+    .withMessage('Password must include uppercase, lowercase, and a number'),
+  body('phone').trim().matches(/^\+?[1-9]\d{7,14}$/).withMessage('Please provide a valid phone number'),
   body('city').optional().trim(),
   body('role')
-    .optional()
-    .isIn(['customer', 'owner', 'patron', 'partner'])
+    .isIn(['customer', 'owner'])
     .withMessage('Invalid role'),
+  body('acceptedTerms').custom((value) => value === true || value === 'true').withMessage('You must accept the terms and conditions'),
 ];
 
 const loginValidation = [
@@ -36,4 +38,13 @@ const loginValidation = [
   body('password').notEmpty().withMessage('Password is required'),
 ];
 
-module.exports = { registerValidation, loginValidation };
+const tokenValidation = [body('token').isString().isLength({ min: 32, max: 128 }).withMessage('Invalid token')];
+const resetValidation = [...tokenValidation, body('password').isLength({ min: 8 }).matches(/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/).withMessage('Password must include uppercase, lowercase, and a number')];
+const forgotPasswordValidation = [body('email').trim().isEmail().withMessage('Please provide a valid email')];
+
+const googleValidation = [body('credential').isString().notEmpty().withMessage('Google credential is required')];
+const googleOnboardingValidation = [
+  body('role').isIn(['customer', 'owner']).withMessage('Choose customer or salon owner'),
+];
+
+module.exports = { registerValidation, loginValidation, googleValidation, googleOnboardingValidation, tokenValidation, resetValidation, forgotPasswordValidation };

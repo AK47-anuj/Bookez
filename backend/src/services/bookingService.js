@@ -3,7 +3,6 @@ const salonService = require('./salonService');
 const ApiError = require('../utils/ApiError');
 const { generateReferenceCode } = require('../utils/referenceCode');
 const { BOOKING_STATUSES } = require('../constants');
-const User = require('../models/User');
 
 const bookingService = {
   /**
@@ -26,10 +25,6 @@ const bookingService = {
   async createBooking(bookingData, user) {
     // Verify salon exists
     const salon = await salonService.getSalonById(bookingData.salonId);
-
-    if (!user.hasPurchasedPass && user.trialBookingsUsed >= user.trialBookingsMax) {
-      throw ApiError.forbidden('Your trial booking limit has been reached');
-    }
 
     const service = salon.services.id(bookingData.serviceId);
     if (!service) throw ApiError.badRequest('Selected service is not offered by this salon');
@@ -56,11 +51,6 @@ const bookingService = {
       customerEmail: bookingData.customerEmail || user.email,
       status: BOOKING_STATUSES.CONFIRMED,
       reminderSet: true,
-    });
-
-    // Increment trial bookings used
-    await User.findByIdAndUpdate(user._id, {
-      $inc: { trialBookingsUsed: 1 },
     });
 
     return booking;

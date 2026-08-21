@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const { ROLES, TRIAL_BOOKINGS_MAX } = require('../constants');
+const { ROLES } = require('../constants');
 
 const userSchema = new mongoose.Schema(
   {
@@ -20,10 +20,25 @@ const userSchema = new mongoose.Schema(
     },
     passwordHash: {
       type: String,
-      required: [true, 'Password is required'],
+      required: function passwordRequired() {
+        return !this.googleId;
+      },
       minlength: 6,
       select: false, // Never returned in queries by default
     },
+    googleId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      select: false,
+    },
+    emailVerified: { type: Boolean, default: false },
+    emailVerificationTokenHash: { type: String, select: false },
+    emailVerificationExpiresAt: { type: Date, select: false },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
+    authProvider: { type: String, enum: ['password', 'google'], default: 'password' },
+    lastLogin: { type: Date, default: null },
     phone: {
       type: String,
       trim: true,
@@ -37,7 +52,7 @@ const userSchema = new mongoose.Schema(
     role: {
       type: String,
       enum: Object.values(ROLES),
-      default: ROLES.CUSTOMER,
+      default: undefined,
     },
     avatar: {
       type: String,
@@ -47,19 +62,6 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Salon',
       default: null,
-    },
-    trialBookingsUsed: {
-      type: Number,
-      default: 0,
-      min: 0,
-    },
-    trialBookingsMax: {
-      type: Number,
-      default: TRIAL_BOOKINGS_MAX,
-    },
-    hasPurchasedPass: {
-      type: Boolean,
-      default: false,
     },
     notificationsEnabled: {
       type: Boolean,
@@ -84,6 +86,7 @@ const userSchema = new mongoose.Schema(
         delete ret._id;
         delete ret.__v;
         delete ret.passwordHash;
+        delete ret.googleId;
         return ret;
       },
     },
@@ -100,6 +103,7 @@ userSchema.pre('save', async function (next) {
 
 // Compare password method
 userSchema.methods.comparePassword = async function (candidatePassword) {
+  if (!this.passwordHash) return false;
   return bcrypt.compare(candidatePassword, this.passwordHash);
 };
 

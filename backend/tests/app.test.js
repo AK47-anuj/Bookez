@@ -22,4 +22,11 @@ describe('application safety checks', () => {
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({ success: false, code: 'NOT_FOUND' });
   });
+
+  test('validates Google authentication requests before contacting Google', async () => {
+    const response = await request(app).post('/api/v1/auth/google').send({});
+
+    expect(response.status).toBe(422);
+    expect(response.body.code).toBe('VALIDATION_ERROR');
+  });
 });

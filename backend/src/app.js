@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const morgan = require('morgan');
+const cookieParser = require('cookie-parser');
 const env = require('./config/env');
 const logger = require('./config/logger');
 const ApiError = require('./utils/ApiError');
@@ -18,7 +19,8 @@ const allowedOrigins = env.CORS_ORIGIN.split(',').map((origin) => origin.trim())
 
 app.disable('x-powered-by');
 app.use(helmet());
-app.use(cors({ origin: allowedOrigins, credentials: false }));
+app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(cookieParser());
 app.use(express.json({ limit: '100kb' }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 app.use(morgan(env.isDevelopment() ? 'dev' : 'combined', {
