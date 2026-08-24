@@ -18,7 +18,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
     signUp,
     addNewSalon,
     salons,
-    quickDemoLogin
+    quickDemoLogin,
     navigateTo,
     goBack,
     showToast,
@@ -1126,5 +1126,6 @@ export const AuthView: React.FC<AuthViewProps> = ({
     </div>
   );
 };
+
 
 
