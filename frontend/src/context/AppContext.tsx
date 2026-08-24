@@ -749,7 +749,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     navigateTo({ name: 'explore' });
   };
 
-  const quickDemoLogin = () => showToast('Demo login is disabled. Please register or sign in with a real account.');
+  const quickDemoLogin = (type: 'customer' | 'owner' | 'patron' | 'partner' = 'customer') => {
+    if (type === 'owner') {
+      const demoOwner: UserProfile = {
+        name: 'Farhan Sheikh',
+        email: 'farhan@bombaygrooming.in',
+        phone: '+91 98200 11223',
+        city: 'Mumbai (Bandra West), India',
+        notificationsEnabled: true,
+        smsReminders: true,
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+        isLoggedIn: true,
+        role: 'owner',
+        ownedSalonId: 'bombay-grooming-club',
+      };
+      setUserProfile(demoOwner);
+      showToast('Demo Owner login — Farhan S. (Bombay Grooming Club)');
+      navigateTo({ name: 'owner-dashboard', salonId: 'bombay-grooming-club' });
+    } else {
+      const demoCustomer: UserProfile = {
+        name: 'Aarav Sharma',
+        email: 'aarav.sharma@mumbai.in',
+        phone: '+91 98201 54321',
+        city: 'Mumbai (Bandra West), India',
+        notificationsEnabled: true,
+        smsReminders: true,
+        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+        isLoggedIn: true,
+        role: 'customer',
+      };
+      setUserProfile(demoCustomer);
+      showToast('Demo Customer login — Aarav S.');
+      navigateTo({ name: 'explore' });
+    }
+  };
 
   return (
     <AppContext.Provider
@@ -820,4 +853,5 @@ export const useApp = () => {
   if (!context) throw new Error('useApp must be used within an AppProvider');
   return context;
 };
+
 
