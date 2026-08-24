@@ -163,9 +163,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ? JSON.parse(saved)
         : {
             name: 'Aarav Sharma',
-            email: 'aarav.sharma@mumbai.in',
+            email: 'aarav.sharma@nashik.in',
             phone: '+91 98201 54321',
-            city: 'Mumbai (Bandra West), India',
+            city: 'Nashik, Maharashtra, India',
             notificationsEnabled: true,
             smsReminders: true,
             avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
@@ -174,9 +174,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {
       return {
         name: 'Aarav Sharma',
-        email: 'aarav.sharma@mumbai.in',
+        email: 'aarav.sharma@nashik.in',
         phone: '+91 98201 54321',
-        city: 'Mumbai (Bandra West), India',
+        city: 'Nashik, Maharashtra, India',
         notificationsEnabled: true,
         smsReminders: true,
         avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
@@ -185,7 +185,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
-  // Filters - default to Mumbai / India
+  // Filters - default to Nashik / India
   const [filters, setFilters] = useState<FilterOptions>({
     query: '',
     activeTag: null,
@@ -193,7 +193,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     onlyTopRated: false,
     maxWaitMinutes: null,
     maxDistance: null,
-    selectedCity: 'Mumbai, India',
+    selectedCity: 'Nashik, India',
   });
 
   // Modals & UI helpers
@@ -503,7 +503,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       onlyTopRated: false,
       maxWaitMinutes: null,
       maxDistance: null,
-      selectedCity: 'Mumbai, India',
+      selectedCity: 'Nashik, India',
     });
   };
 
@@ -752,26 +752,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const quickDemoLogin = (type: 'customer' | 'owner' | 'patron' | 'partner' = 'customer') => {
     if (type === 'owner') {
       const demoOwner: UserProfile = {
-        name: 'Farhan Sheikh',
-        email: 'farhan@bombaygrooming.in',
-        phone: '+91 98200 11223',
-        city: 'Mumbai (Bandra West), India',
+        name: 'Pratik Joshi',
+        email: 'pratik@groominghubnashik.in',
+        phone: '+91 96574 31890',
+        city: 'Nashik, Maharashtra, India',
         notificationsEnabled: true,
         smsReminders: true,
         avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
         isLoggedIn: true,
         role: 'owner',
-        ownedSalonId: 'bombay-grooming-club',
+        ownedSalonId: 'grooming-hub-nashik',
       };
       setUserProfile(demoOwner);
-      showToast('Demo Owner login — Farhan S. (Bombay Grooming Club)');
-      navigateTo({ name: 'owner-dashboard', salonId: 'bombay-grooming-club' });
+      showToast('Demo Owner login — Pratik J. (The Grooming Hub)');
+      navigateTo({ name: 'owner-dashboard', salonId: 'grooming-hub-nashik' });
     } else {
       const demoCustomer: UserProfile = {
         name: 'Aarav Sharma',
-        email: 'aarav.sharma@mumbai.in',
+        email: 'aarav.sharma@nashik.in',
         phone: '+91 98201 54321',
-        city: 'Mumbai (Bandra West), India',
+        city: 'Nashik, Maharashtra, India',
         notificationsEnabled: true,
         smsReminders: true,
         avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
@@ -853,5 +853,7 @@ export const useApp = () => {
   if (!context) throw new Error('useApp must be used within an AppProvider');
   return context;
 };
+
+
 
 

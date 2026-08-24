@@ -34,7 +34,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [city, setCity] = useState('Mumbai, India');
+  const [city, setCity] = useState('Nashik, India');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(true);
@@ -508,6 +508,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
                       onChange={(e) => setCity(e.target.value)}
                       className="w-full bg-[#F9F8F6] px-2 py-2.5 text-xs font-semibold text-[#1C1C1C] border border-[#E5E3DF] focus:border-[#1C1C1C] outline-none"
                     >
+                      <option value="Nashik, India">Nashik</option>
                       <option value="Mumbai, India">Mumbai</option>
                       <option value="Bengaluru, India">Bengaluru</option>
                       <option value="New Delhi, India">New Delhi</option>
@@ -1126,6 +1127,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
     </div>
   );
 };
+
 
 
 
