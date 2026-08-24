@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+﻿import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   Salon,
   Booking,
@@ -82,7 +82,6 @@ interface AppContextType {
     ownedSalonId?: string;
   }) => Promise<boolean>;
   signOut: () => void;
-  completeGoogleSignIn: (user: UserProfile) => void;
   quickDemoLogin: (type: 'customer' | 'owner' | 'patron' | 'partner') => void;
 
   // Modals & UI helpers
@@ -700,7 +699,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.message || 'Login failed');
-      completeGoogleSignIn(result.data.user);
+      const u = result.data.user as UserProfile;
+      setUserProfile({ ...u, isLoggedIn: true });
+      if (u.role === 'owner') {
+        navigateTo({ name: 'owner-dashboard', salonId: u.ownedSalonId });
+      } else {
+        navigateTo({ name: 'explore' });
+      }
       return true;
     } catch (error) {
       showToast(error instanceof Error ? error.message : 'Login failed');
@@ -742,16 +747,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
     showToast('Signed out. Browsing as Guest.');
     navigateTo({ name: 'explore' });
-  };
-
-  const completeGoogleSignIn = (user: UserProfile) => {
-    const profile = { ...user, isLoggedIn: true };
-    setUserProfile(profile);
-    if (profile.role === 'owner') {
-      navigateTo({ name: 'owner-dashboard', salonId: profile.ownedSalonId });
-    } else {
-      navigateTo({ name: 'explore' });
-    }
   };
 
   const quickDemoLogin = () => showToast('Demo login is disabled. Please register or sign in with a real account.');
@@ -800,7 +795,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         signIn,
         signUp,
         signOut,
-        completeGoogleSignIn,
         quickDemoLogin,
         isFilterModalOpen,
         setIsFilterModalOpen,
@@ -826,3 +820,4 @@ export const useApp = () => {
   if (!context) throw new Error('useApp must be used within an AppProvider');
   return context;
 };
+

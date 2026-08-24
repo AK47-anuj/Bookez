@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ActiveScreen, Service } from '../types';
-import { GoogleSignInButton } from '../components/GoogleSignInButton';
 
 interface AuthViewProps {
   initialRole?: 'customer' | 'owner';
@@ -19,8 +18,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
     signUp,
     addNewSalon,
     salons,
-    quickDemoLogin,
-    completeGoogleSignIn,
+    quickDemoLogin
     navigateTo,
     goBack,
     showToast,
@@ -361,16 +359,6 @@ export const AuthView: React.FC<AuthViewProps> = ({
               </p>
             </button>
           </div>
-        </section>
-
-        <section className="bg-white border border-[#E5E3DF] p-5 space-y-3 text-center">
-          <h2 className="font-serif italic font-bold text-lg">Secure sign-in with Google</h2>
-          <p className="text-xs text-[#7A7874]">Use your Google account. We never see or store your Google password.</p>
-          <GoogleSignInButton
-            role={selectedRole}
-            onAuthenticated={(user) => completeGoogleSignIn(user)}
-            onError={showToast}
-          />
         </section>
 
         {/* ========================================================= */}
@@ -1138,3 +1126,5 @@ export const AuthView: React.FC<AuthViewProps> = ({
     </div>
   );
 };
+
+
